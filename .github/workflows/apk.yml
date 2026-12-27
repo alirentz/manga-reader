@@ -1,7 +1,11 @@
-name: APK v0
+name: APK
+
 on:
   push:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -11,16 +15,25 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
-      - name: Projeyi aç
+          gradle-version: "8.11.1"
+      - name: Zip dosyasini ac
         run: unzip -q manga-v0.zip
       - name: APK derle
-        working-directory: manga-v0
-        run: gradle assembleDebug --stacktrace
+        run: |
+          cd manga-v0
+          gradle assembleDebug --stacktrace
+          cp build/outputs/apk/debug/*.apk "$GITHUB_WORKSPACE/manga-reader.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: manga-v0-apk
-          path: manga-v0/build/outputs/apk/debug/*.apk
+          name: manga-reader-apk
+          path: manga-reader.apk
+      - name: Surum yayinla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v$((100 + GITHUB_RUN_NUMBER))"
+          gh release create "$TAG" manga-reader.apk --title "$TAG" --notes "Otomatik derleme" \
+            || gh release upload "$TAG" manga-reader.apk --clobber
